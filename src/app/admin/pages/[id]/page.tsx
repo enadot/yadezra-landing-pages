@@ -32,6 +32,10 @@ export default async function EditPage({ params }: { params: { id: string } }) {
     audience: page.audience,
     meta: meta.success ? meta.data : { title: "", description: "", ogImage: "" },
     sections: content.success ? content.data.sections : [],
+    variantB: (() => {
+      const parsed = pageContentSchema.safeParse(page.variantB);
+      return parsed.success ? parsed.data : null;
+    })(),
   };
 
   return (

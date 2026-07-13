@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { pageContentSchema, pageMetaSchema } from "@/lib/sections";
 import { z } from "zod";
@@ -23,6 +24,7 @@ const patchSchema = z.object({
   meta: pageMetaSchema.optional(),
   donationUrl: z.string().optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
+  variantB: pageContentSchema.nullable().optional(),
 });
 
 export async function PATCH(
@@ -47,9 +49,15 @@ export async function PATCH(
     });
   }
 
+  const { variantB, ...rest } = body.data;
   const page = await prisma.landingPage.update({
     where: { id: params.id },
-    data: body.data,
+    data: {
+      ...rest,
+      ...(variantB !== undefined
+        ? { variantB: variantB === null ? Prisma.DbNull : variantB }
+        : {}),
+    },
   });
 
   if (existing.status === "PUBLISHED" || page.status === "PUBLISHED") {

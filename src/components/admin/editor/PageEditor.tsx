@@ -28,7 +28,20 @@ export type EditorPage = {
   audience: "GENERAL" | "HAREDI";
   meta: PageMeta;
   sections: Section[];
+  variantB: { sections: Section[] } | null;
 };
+
+type HeroOverride = { headline: string; subheadline: string; ctaLabel: string };
+
+function heroOf(sections: Section[]): HeroOverride | null {
+  const hero = sections.find((s) => s.type === "hero");
+  if (!hero || hero.type !== "hero") return null;
+  return {
+    headline: hero.content.headline,
+    subheadline: hero.content.subheadline,
+    ctaLabel: hero.content.ctaLabel,
+  };
+}
 
 const inputCls =
   "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue";
@@ -43,6 +56,9 @@ export default function PageEditor({ initial }: { initial: EditorPage }) {
     [...initial.sections].sort((a, b) => a.order - b.order)
   );
   const [status, setStatus] = useState(initial.status);
+  const [variantHero, setVariantHero] = useState<HeroOverride | null>(
+    initial.variantB ? heroOf(initial.variantB.sections) : null
+  );
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -73,6 +89,15 @@ export default function PageEditor({ initial }: { initial: EditorPage }) {
   async function save(): Promise<boolean> {
     setSaving(true);
     setMessage(null);
+    // Variant B = current sections with hero copy overridden
+    const orderedSections = sections.map((s, i) => ({ ...s, order: i }));
+    const variantB = variantHero
+      ? {
+          sections: orderedSections.map((s) =>
+            s.type === "hero" ? { ...s, content: { ...s.content, ...variantHero } } : s
+          ),
+        }
+      : null;
     const res = await fetch(`/api/pages/${initial.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -81,7 +106,8 @@ export default function PageEditor({ initial }: { initial: EditorPage }) {
         slug,
         donationUrl,
         meta,
-        content: { sections: sections.map((s, i) => ({ ...s, order: i })) },
+        content: { sections: orderedSections },
+        variantB,
       }),
     });
     setSaving(false);
@@ -250,6 +276,53 @@ export default function PageEditor({ initial }: { initial: EditorPage }) {
               <span className="mb-0.5 block text-xs font-medium text-slate-500">קישור תרומה (CTA)</span>
               <input dir="ltr" value={donationUrl} onChange={(e) => { setDonationUrl(e.target.value); markDirty(); }} className={inputCls} />
             </label>
+          </div>
+
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-700">A/B — וריאנט B</h2>
+              <label className="flex items-center gap-1.5 text-xs text-slate-500">
+                <input
+                  type="checkbox"
+                  checked={variantHero !== null}
+                  onChange={(e) => {
+                    setVariantHero(e.target.checked ? heroOf(sections) : null);
+                    markDirty();
+                  }}
+                />
+                פעיל
+              </label>
+            </div>
+            {variantHero ? (
+              <>
+                <p className="text-xs text-slate-400">
+                  50% מהגולשים יראו הירו חלופי. אירוע ab_variant נדחף ל-dataLayer.
+                </p>
+                {(
+                  [
+                    ["headline", "כותרת ראשית (B)"],
+                    ["subheadline", "תת-כותרת (B)"],
+                    ["ctaLabel", "טקסט כפתור (B)"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="block">
+                    <span className="mb-0.5 block text-xs font-medium text-slate-500">{label}</span>
+                    <input
+                      value={variantHero[key]}
+                      onChange={(e) => {
+                        setVariantHero({ ...variantHero, [key]: e.target.value });
+                        markDirty();
+                      }}
+                      className={inputCls}
+                    />
+                  </label>
+                ))}
+              </>
+            ) : (
+              <p className="text-xs text-slate-400">
+                הפעלה תיצור וריאנט עם הירו חלופי לבדיקת A/B בחלוקת 50/50.
+              </p>
+            )}
           </div>
 
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
