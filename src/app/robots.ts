@@ -1,0 +1,15 @@
+import type { MetadataRoute } from "next";
+import { siteOrigin } from "@/lib/siteOrigin";
+
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/lp/",
+        disallow: ["/admin", "/api"],
+      },
+    ],
+    sitemap: `${siteOrigin()}/sitemap.xml`,
+  };
+}
