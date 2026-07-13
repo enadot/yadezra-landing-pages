@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PageStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum Audience {
+  GENERAL
+  HAREDI
+}
+
+model LandingPage {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  status      PageStatus @default(DRAFT)
+  content     Json
+  meta        Json?
+  donationUrl String     @default("")
+  audience    Audience   @default(GENERAL)
+  program     String     @default("")
+  variantB    Json?
+  adCopy      Json?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  versions    PageVersion[]
+
+  @@map("landing_pages")
+}
+
+model PageVersion {
+  id        String      @id @default(cuid())
+  pageId    String
+  page      LandingPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  content   Json
+  createdAt DateTime    @default(now())
+
+  @@index([pageId, createdAt])
+  @@map("page_versions")
+}
+
+model Template {
+  id        String   @id @default(cuid())
+  name      String
+  content   Json
+  audience  Audience @default(GENERAL)
+  program   String   @default("")
+  createdAt DateTime @default(now())
+
+  @@map("templates")
+}
+
+model Asset {
+  id          String   @id @default(cuid())
+  url         String
+  filename    String
+  contentType String
+  createdAt   DateTime @default(now())
+
+  @@map("assets")
+}

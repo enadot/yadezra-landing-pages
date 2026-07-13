@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-blue: #004090;
+  --brand-orange: #f08000;
+}
+
+html {
+  scroll-behavior: smooth;
+}
